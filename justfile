@@ -10,9 +10,12 @@ bundle := "build/" + app_name + ".app"
 # so point the compiler, linker and loader at them. Xcode needs none of this.
 clt := "/Library/Developer/CommandLineTools"
 clt_dev := clt + "/Library/Developer"
-test_flags := if `xcode-select -p` == clt { "-Xswiftc -F -Xswiftc " + clt_dev + "/Frameworks -Xlinker -F -Xlinker " + clt_dev + "/Frameworks -Xlinker -rpath -Xlinker " + clt_dev + "/Frameworks -Xlinker -rpath -Xlinker " + clt_dev + "/usr/lib" } else { "" }
+test_flags := if os() != "macos" { "" } else if `xcode-select -p` == clt { "-Xswiftc -F -Xswiftc " + clt_dev + "/Frameworks -Xlinker -F -Xlinker " + clt_dev + "/Frameworks -Xlinker -rpath -Xlinker " + clt_dev + "/Frameworks -Xlinker -rpath -Xlinker " + clt_dev + "/usr/lib" } else { "" }
 
 swift_sources := "Package.swift Sources Tests"
+
+# Linux has no Xcode, so the development shell brings the formatter alone.
+swift_format := if os() == "macos" { "swift format" } else { "swift-format" }
 
 # Swift Build compiles the String Catalogs; SwiftPM's native build system copies a
 # catalog as it is, leaving every language but English out. Named here so CI, whose
@@ -25,12 +28,12 @@ default:
 
 # Format every source.
 fmt:
-    swift format --in-place --recursive {{ swift_sources }}
+    {{ swift_format }} --in-place --recursive {{ swift_sources }}
     nix fmt flake.nix
 
 # Check formatting without changing files.
 fmt-check:
-    swift format lint --strict --recursive {{ swift_sources }}
+    {{ swift_format }} lint --strict --recursive {{ swift_sources }}
     nixfmt --check flake.nix
 
 # Build with every warning as an error.
@@ -84,7 +87,10 @@ _sync-catalogs root:
     done
 
 # Everything CI runs.
-ci: fmt-check lint l10n-check test
+ci: fmt-check ci-macos
+
+# The part of it that needs Xcode, which CI runs on macOS.
+ci-macos: lint l10n-check test
 
 # Assemble build/Calendrop.app (release build, signed; see import-identity).
 bundle:

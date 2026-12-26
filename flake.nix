@@ -10,8 +10,12 @@
   outputs =
     { nixpkgs, ... }:
     let
-      # Calendrop is an AppKit app, so only macOS builds it.
-      systems = [ "aarch64-darwin" ];
+      # Calendrop is an AppKit app, so only macOS builds it. Linux checks the
+      # formatting in CI.
+      systems = [
+        "aarch64-darwin"
+        "x86_64-linux"
+      ];
       forAllSystems = f: nixpkgs.lib.genAttrs systems (system: f nixpkgs.legacyPackages.${system});
     in
     {
@@ -24,7 +28,9 @@
             pkgs.just
             pkgs.librsvg
             pkgs.nixfmt
-          ];
+          ]
+          # On macOS it comes with Xcode.
+          ++ pkgs.lib.optional pkgs.stdenv.hostPlatform.isLinux pkgs.swift-format;
         };
       });
 

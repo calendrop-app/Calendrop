@@ -3,18 +3,11 @@ name: Package
 # Makes the release zip of Calendrop.app from the checked-out commit and keeps
 # it as the workflow artifact "package", for the caller to use or discard.
 #
-# Run on its own, it proves the app still bundles: on every commit to main,
-# and on a pull request only when it touches what the bundle depends on beyond
-# the Swift sources, which ci.yml already builds.
+# A release calls it. Run by hand on a branch, it proves the app still bundles,
+# signed ad-hoc and with sample accounts: worth doing before merging a change to
+# what the bundle is made of, as no pull request runs it by itself.
 on:
-  push:
-    branches: [main]
-  pull_request:
-    paths:
-      - Resources/**
-      - Package.swift
-      - justfile
-      - .github/**
+  workflow_dispatch:
   workflow_call:
     inputs:
       # Signs the app by the release identity and embeds the Google OAuth
@@ -29,12 +22,11 @@ on:
         type: string
         default: ''
 
-# As in ci.yml: a pull request only needs its latest commit packaged, and runs
-# on main queue. A release is never cancelled. Called by a workflow, this
-# reads the caller's event and ref.
+# Run by hand, only the latest commit needs packaging. A release is never
+# cancelled. Called by a workflow, this reads the caller's event and ref.
 concurrency:
   group: package-${{ github.event_name }}-${{ github.ref }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  cancel-in-progress: ${{ github.event_name == 'workflow_dispatch' }}
 
 permissions:
   contents: read
