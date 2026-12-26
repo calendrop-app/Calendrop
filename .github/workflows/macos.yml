@@ -1,0 +1,41 @@
+name: macOS
+
+# What only Xcode can check: the build with every warning as an error, the
+# String Catalogs, and the tests, which need the Apple frameworks. macOS runners
+# are scarce, so this runs only when a pull request touches what these read;
+# ci.yml checks the rest on Linux.
+#
+# A merge does not run it again. To check main itself, as after merging pull
+# requests that were each checked without the other, run it by hand.
+on:
+  pull_request:
+    paths:
+      - Sources/**
+      - Tests/**
+      - Resources/Localizable.xcstrings
+      - Package.swift
+      - justfile
+      - .github/workflows/macos.yml
+  workflow_dispatch:
+
+# Only the latest commit needs checking.
+concurrency:
+  group: macos-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      # Outside Nix, whose installation takes longer than any check below; Swift
+      # comes from the runner's Xcode.
+      - run: brew install just
+      - run: just ci-macos
+        env:
+          CI: "1"

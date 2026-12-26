@@ -43,7 +43,12 @@ or deliberately dismiss it.
 
 ## Quality gate
 
-Run `just ci` before reporting a change as done. CI runs the same recipe.
+Run `just ci` before reporting a change as done. CI runs the same checks, those
+that need Xcode on macOS and only when a pull request touches what they read.
+
+No pull request packages the app. After changing what the bundle is made of
+(`Resources/`, the `bundle` and `package` recipes, `package.yml`), run
+`just package`, or the Package workflow on the branch.
 
 ## Layout
 
